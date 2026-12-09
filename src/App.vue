@@ -285,7 +285,7 @@ function resetQuiz() {
 </script>
 
 <template>
-  <main class="page-shell" @keydown.esc.window="showDefaultModal = false">
+  <main class="page-shell" :class="{ 'is-quiz': stage === 'quiz' }" @keydown.esc.window="showDefaultModal = false">
     <header class="topbar">
       <a class="brand" href="#" aria-label="GoQuiz home" @click.prevent="resetQuiz">
         <span class="brand-mark" aria-hidden="true">q</span>
@@ -339,7 +339,7 @@ function resetQuiz() {
       </div>
 
       <button v-if="fileName" class="button button-primary start-button" @click="startQuiz">
-        Start quiz <span aria-hidden="true">→</span>
+        Start quiz
       </button>
     </section>
 
@@ -394,7 +394,6 @@ function resetQuiz() {
             :disabled="isCurrentAnswerChecked"
             @keyup.enter="nextQuestion"
           />
-          <span class="answer-arrow" aria-hidden="true">↵</span>
         </label>
         <div
           v-if="isCurrentAnswerChecked"
@@ -403,8 +402,8 @@ function resetQuiz() {
           aria-live="polite"
         >
           {{ currentAnswerIsCorrect ? 'Correct!' : 'Not quite.' }}
-          <span v-if="isCurrentAnswerRevealed" class="revealed-answer">
-            Answer: {{ currentQuestion.kind === 'choice' ? currentQuestion.choices[currentQuestion.answer] : currentQuestion.answers.join(', ') }}
+          <span v-if="isCurrentAnswerRevealed && currentQuestion.kind === 'text'" class="revealed-answer">
+            Answer: {{ currentQuestion.answers.join(', ') }}
           </span>
         </div>
       </div>
@@ -417,7 +416,7 @@ function resetQuiz() {
             class="button button-outline skip-button"
             @click="skipQuestion"
           >
-            Skip <span aria-hidden="true">↷</span>
+            Skip
           </button>
           <button
             v-if="isCurrentAnswerChecked && !currentAnswerIsCorrect && !isCurrentAnswerRevealed"
@@ -428,7 +427,6 @@ function resetQuiz() {
           </button>
           <button class="button button-primary" :disabled="!String(answers[currentQuestionIndex] ?? '').trim()" @click="nextQuestion">
             {{ !isCurrentAnswerChecked ? 'Check answer' : currentIndex === activeQuestionCount - 1 ? 'Finish quiz' : 'Next' }}
-            <span aria-hidden="true">{{ isCurrentAnswerChecked ? '→' : '✓' }}</span>
           </button>
         </div>
       </footer>
@@ -458,10 +456,9 @@ function resetQuiz() {
           @click="saveMissedQuestions"
         >
           Save {{ missedQuestions.length }} missed {{ missedQuestions.length === 1 ? 'question' : 'questions' }}
-          <span aria-hidden="true">↓</span>
         </button>
         <p v-else class="perfect-note">All answers correct. Nicely done!</p>
-        <button class="text-button restart-button" @click="resetQuiz">Start another quiz <span aria-hidden="true">→</span></button>
+        <button class="text-button restart-button" @click="resetQuiz">Start another quiz</button>
       </div>
     </section>
 
