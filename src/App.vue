@@ -287,9 +287,9 @@ function resetQuiz() {
 <template>
   <main class="page-shell" @keydown.esc.window="showDefaultModal = false">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Little Quiz home" @click.prevent="resetQuiz">
+      <a class="brand" href="#" aria-label="GoQuiz home" @click.prevent="resetQuiz">
         <span class="brand-mark" aria-hidden="true">q</span>
-        <span>little quiz</span>
+        <span>goquiz</span>
       </a>
     </header>
 
