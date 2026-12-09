@@ -466,6 +466,17 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+.identification-hint {
+  margin: -14px 0 22px;
+  color: #647a6d;
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .choices {
   display: grid;
   gap: 10px;
@@ -631,6 +642,10 @@ h1 {
   color: #4c6257;
 }
 
+.skip-button {
+  min-height: 44px;
+}
+
 .reveal-button:hover:not(:disabled) {
   border-color: #b7d2c0;
   background: #f7fbf7;
@@ -786,6 +801,11 @@ h1 {
 
   .question-content {
     padding-top: 42px;
+  }
+
+  .identification-hint {
+    font-size: 17px;
+    letter-spacing: 1.5px;
   }
 
   .results-panel {

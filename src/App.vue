@@ -12,6 +12,11 @@ const questions = ref([])
 const answers = ref([])
 const checkedAnswers = ref([])
 const revealedAnswers = ref([])
+const skippedQuestions = ref([])
+const reviewQuestions = ref([])
+const skipCounts = ref([])
+const revealedHintLetters = ref([])
+const isReviewRound = ref(false)
 const currentIndex = ref(0)
 const fileName = ref('')
 const errorMessage = ref('')
@@ -20,17 +25,35 @@ const showDefaultModal = ref(false)
 const fileInput = ref(null)
 const isDragging = ref(false)
 
-const currentQuestion = computed(() => questions.value[currentIndex.value])
+const currentQuestionIndex = computed(() =>
+  isReviewRound.value ? reviewQuestions.value[currentIndex.value] : currentIndex.value,
+)
+const activeQuestionCount = computed(() =>
+  isReviewRound.value ? reviewQuestions.value.length : questions.value.length,
+)
+const currentQuestion = computed(() => questions.value[currentQuestionIndex.value])
 const currentAnswerIsCorrect = computed(() => {
   const question = currentQuestion.value
-  const answer = answers.value[currentIndex.value]
+  const answer = answers.value[currentQuestionIndex.value]
   if (!question) return false
   return question.kind === 'choice'
     ? answer === question.answer
     : question.answers.some((accepted) => normalize(answer) === normalize(accepted))
 })
-const isCurrentAnswerChecked = computed(() => checkedAnswers.value[currentIndex.value])
-const isCurrentAnswerRevealed = computed(() => revealedAnswers.value[currentIndex.value])
+const isCurrentAnswerChecked = computed(() => checkedAnswers.value[currentQuestionIndex.value])
+const isCurrentAnswerRevealed = computed(() => revealedAnswers.value[currentQuestionIndex.value])
+const identificationHint = computed(() => {
+  const question = currentQuestion.value
+  if (!isReviewRound.value || question?.kind !== 'text') return ''
+
+  const characters = Array.from(question.answers[0])
+  const revealed = new Set(revealedHintLetters.value[currentQuestionIndex.value] ?? [])
+  return characters.map((character, index) => {
+    if (/\s/.test(character)) return '   '
+    const hintCharacter = revealed.has(index) || !/[a-z0-9]/i.test(character) ? character : '_'
+    return `${index > 0 && !/\s/.test(characters[index - 1]) ? ' ' : ''}${hintCharacter}`
+  }).join('')
+})
 const correctCount = computed(() =>
   questions.value.reduce((total, question, index) => {
     const answer = answers.value[index]
@@ -49,7 +72,7 @@ const missedQuestions = computed(() =>
   }),
 )
 const progress = computed(() =>
-  questions.value.length ? ((currentIndex.value + 1) / questions.value.length) * 100 : 0,
+  activeQuestionCount.value ? ((currentIndex.value + 1) / activeQuestionCount.value) * 100 : 0,
 )
 
 function normalize(value) {
@@ -163,26 +186,66 @@ function startQuiz() {
   answers.value = Array(questions.value.length).fill('')
   checkedAnswers.value = Array(questions.value.length).fill(false)
   revealedAnswers.value = Array(questions.value.length).fill(false)
+  skippedQuestions.value = []
+  reviewQuestions.value = []
+  skipCounts.value = Array(questions.value.length).fill(0)
+  revealedHintLetters.value = Array.from({ length: questions.value.length }, () => [])
+  isReviewRound.value = false
   currentIndex.value = 0
   stage.value = 'quiz'
 }
 
 function checkAnswer() {
-  if (!String(answers.value[currentIndex.value] ?? '').trim()) return
-  checkedAnswers.value[currentIndex.value] = true
+  const questionIndex = currentQuestionIndex.value
+  if (!String(answers.value[questionIndex] ?? '').trim()) return
+  checkedAnswers.value[questionIndex] = true
 }
 
-function nextQuestion() {
-  if (!String(answers.value[currentIndex.value] ?? '').trim()) return
-  if (!checkedAnswers.value[currentIndex.value]) {
-    checkAnswer()
-    return
-  }
-  if (currentIndex.value < questions.value.length - 1) {
+function advanceQuestion() {
+  if (currentIndex.value < activeQuestionCount.value - 1) {
     currentIndex.value += 1
+  } else if (skippedQuestions.value.length) {
+    reviewQuestions.value = skippedQuestions.value
+    skippedQuestions.value = []
+    isReviewRound.value = true
+    currentIndex.value = 0
   } else {
     stage.value = 'results'
   }
+}
+
+function skipQuestion() {
+  const questionIndex = currentQuestionIndex.value
+  const question = questions.value[questionIndex]
+  const previousSkips = skipCounts.value[questionIndex]
+
+  if (question.kind === 'text' && previousSkips > 0) {
+    const answerCharacters = Array.from(question.answers[0])
+    const revealed = revealedHintLetters.value[questionIndex]
+    const availablePositions = answerCharacters
+      .map((character, index) => /[a-z0-9]/i.test(character) && !revealed.includes(index) ? index : -1)
+      .filter((index) => index >= 0)
+    if (availablePositions.length) {
+      const randomIndex = Math.floor(Math.random() * availablePositions.length)
+      revealedHintLetters.value[questionIndex] = [...revealed, availablePositions[randomIndex]]
+    }
+  }
+
+  skipCounts.value[questionIndex] += 1
+  skippedQuestions.value.push(questionIndex)
+  answers.value[questionIndex] = ''
+  checkedAnswers.value[questionIndex] = false
+  advanceQuestion()
+}
+
+function nextQuestion() {
+  const questionIndex = currentQuestionIndex.value
+  if (!String(answers.value[questionIndex] ?? '').trim()) return
+  if (!checkedAnswers.value[questionIndex]) {
+    checkAnswer()
+    return
+  }
+  advanceQuestion()
 }
 
 function saveMissedQuestions() {
@@ -208,6 +271,13 @@ function resetQuiz() {
   stage.value = 'upload'
   questions.value = []
   answers.value = []
+  checkedAnswers.value = []
+  revealedAnswers.value = []
+  skippedQuestions.value = []
+  reviewQuestions.value = []
+  skipCounts.value = []
+  revealedHintLetters.value = []
+  isReviewRound.value = false
   currentIndex.value = 0
   fileName.value = ''
   errorMessage.value = ''
@@ -276,15 +346,18 @@ function resetQuiz() {
     <section v-else-if="stage === 'quiz'" class="panel quiz-panel">
       <div class="quiz-topline">
         <button class="text-button" aria-label="Exit quiz" @click="resetQuiz">← <span>Exit</span></button>
-        <span class="question-count">{{ String(currentIndex + 1).padStart(2, '0') }} <span>/</span> {{ String(questions.length).padStart(2, '0') }}</span>
+        <span class="question-count">{{ String(currentIndex + 1).padStart(2, '0') }} <span>/</span> {{ String(activeQuestionCount).padStart(2, '0') }}</span>
       </div>
       <div class="progress-track" aria-label="Quiz progress">
         <div class="progress-fill" :style="{ width: `${progress}%` }"></div>
       </div>
 
       <div class="question-content">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> QUESTION {{ String(currentIndex + 1).padStart(2, '0') }}</div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> {{ isReviewRound ? 'SKIPPED QUESTION' : 'QUESTION' }} {{ String(currentIndex + 1).padStart(2, '0') }}</div>
         <h1 class="question-title">{{ currentQuestion.question }}</h1>
+        <p v-if="identificationHint" class="identification-hint" aria-label="Letter hint">
+          {{ identificationHint }}
+        </p>
 
         <div v-if="currentQuestion.kind === 'choice'" class="choices">
           <label
@@ -292,13 +365,13 @@ function resetQuiz() {
             :key="`${index}-${choice}`"
             class="choice-option"
             :class="{
-              selected: answers[currentIndex] === index,
-              'answer-correct': isCurrentAnswerChecked && answers[currentIndex] === index && currentAnswerIsCorrect,
-              'answer-wrong': isCurrentAnswerChecked && answers[currentIndex] === index && !currentAnswerIsCorrect,
+              selected: answers[currentQuestionIndex] === index,
+              'answer-correct': isCurrentAnswerChecked && answers[currentQuestionIndex] === index && currentAnswerIsCorrect,
+              'answer-wrong': isCurrentAnswerChecked && answers[currentQuestionIndex] === index && !currentAnswerIsCorrect,
               'answer-revealed': isCurrentAnswerRevealed && index === currentQuestion.answer,
             }"
           >
-            <input v-model="answers[currentIndex]" type="radio" :value="index" :name="`question-${currentIndex}`" :disabled="isCurrentAnswerChecked" />
+            <input v-model="answers[currentQuestionIndex]" type="radio" :value="index" :name="`question-${currentQuestionIndex}`" :disabled="isCurrentAnswerChecked" />
             <span class="choice-letter">{{ String.fromCharCode(65 + index) }}</span>
             <span>{{ choice }}</span>
             <span class="choice-check" aria-hidden="true"></span>
@@ -314,7 +387,7 @@ function resetQuiz() {
         >
           <span class="sr-only">Your answer</span>
           <input
-            v-model="answers[currentIndex]"
+            v-model="answers[currentQuestionIndex]"
             type="text"
             autocomplete="off"
             placeholder="Type your answer…"
@@ -337,17 +410,24 @@ function resetQuiz() {
       </div>
 
       <footer class="quiz-footer">
-        <span class="footer-hint">{{ isCurrentAnswerChecked ? (currentAnswerIsCorrect ? 'Answer checked' : 'Review your answer') : currentQuestion.kind === 'choice' ? 'Choose one answer' : 'Press enter to check your answer' }}</span>
+        <span class="footer-hint">{{ isReviewRound ? 'Review skipped questions' : 'You can skip and return later' }}</span>
         <div class="quiz-footer-actions">
+          <button
+            v-if="!isCurrentAnswerChecked"
+            class="button button-outline skip-button"
+            @click="skipQuestion"
+          >
+            Skip <span aria-hidden="true">↷</span>
+          </button>
           <button
             v-if="isCurrentAnswerChecked && !currentAnswerIsCorrect && !isCurrentAnswerRevealed"
             class="button button-outline reveal-button"
-            @click="revealedAnswers[currentIndex] = true"
+            @click="revealedAnswers[currentQuestionIndex] = true"
           >
             Reveal Answer
           </button>
-          <button class="button button-primary" :disabled="!String(answers[currentIndex] ?? '').trim()" @click="nextQuestion">
-            {{ !isCurrentAnswerChecked ? 'Check answer' : currentIndex === questions.length - 1 ? 'Finish quiz' : 'Next' }}
+          <button class="button button-primary" :disabled="!String(answers[currentQuestionIndex] ?? '').trim()" @click="nextQuestion">
+            {{ !isCurrentAnswerChecked ? 'Check answer' : currentIndex === activeQuestionCount - 1 ? 'Finish quiz' : 'Next' }}
             <span aria-hidden="true">{{ isCurrentAnswerChecked ? '→' : '✓' }}</span>
           </button>
         </div>
