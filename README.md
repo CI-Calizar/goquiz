@@ -1,7 +1,9 @@
 # Go Quiz 
 ### ci-calizar.github.io/goquiz/
 
-A small Vue quiz app. From this folder, run:
+A small Vue quiz app.
+
+If running locally from this folder, run:
 
 ```powershell
 npm install
