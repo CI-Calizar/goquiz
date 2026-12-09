@@ -1,4 +1,5 @@
-# Little Quiz
+# Go Quiz 
+### ci-calizar.github.io/goquiz/
 
 A small Vue quiz app. From this folder, run:
 
@@ -30,10 +31,7 @@ The **Default** button lists the `.txt` files in `default/`; choose one file to
 load per quiz. In development, new files are discovered when the app reloads.
 For a production build, rebuild the app after adding files.
 
-## Deploy to GitHub Pages
+## Acknowledgement
 
-The workflow in `.github/workflows/deploy.yml` builds and deploys this app to
-`https://ci-calizar.github.io/goquiz/` whenever `main` is updated. In the
-repository, set **Settings → Pages → Build and deployment → Source** to
-**GitHub Actions**. The published site is public even though the source
-repository is private.
+A significant portion of this project was vibecoded using GitHub copilot. Also, it's mostly undocumented. Take this project with a hint of salt.
+
