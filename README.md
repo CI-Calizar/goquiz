@@ -19,6 +19,11 @@ For typed answers, comma-separated values are all accepted answers. For
 multiple choice, mark exactly one choice by adding `ANSWER` after it. Missed
 questions can be saved as a new text file in the same format.
 
+Select or enter an answer and choose **Check answer** to see whether it is
+correct. Correct answers are highlighted green; incorrect answers are gray.
+For an incorrect response, use **Reveal Answer** before moving to the next
+question.
+
 The **Default** button lists the `.txt` files in `default/`; choose one file to
 load per quiz. In development, new files are discovered when the app reloads.
 For a production build, rebuild the app after adding files.

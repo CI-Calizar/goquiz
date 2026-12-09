@@ -496,6 +496,32 @@ h1 {
   color: #2b5f4b;
 }
 
+.choice-option.answer-correct,
+.choice-option.answer-revealed {
+  border-color: #78b995;
+  background: #eff8f1;
+  color: #286343;
+  box-shadow: 0 0 0 3px rgba(89, 169, 116, 0.13), 0 0 18px rgba(89, 169, 116, 0.16);
+}
+
+.choice-option.answer-wrong {
+  border-color: #bdc5c0;
+  background: #f1f3f2;
+  color: #68736d;
+  box-shadow: 0 0 0 3px rgba(123, 136, 128, 0.1), 0 0 16px rgba(123, 136, 128, 0.12);
+}
+
+.choice-option.answer-correct .choice-letter,
+.choice-option.answer-revealed .choice-letter {
+  border-color: #a7cfb4;
+  color: #347451;
+}
+
+.choice-option.answer-wrong .choice-letter {
+  border-color: #cbd1cd;
+  color: #77827b;
+}
+
 .choice-option input {
   position: absolute;
   width: 1px;
@@ -558,6 +584,19 @@ h1 {
   box-shadow: 0 0 0 3px rgba(93, 160, 131, 0.1);
 }
 
+.answer-field.answer-correct input {
+  border-color: #78b995;
+  background: #eff8f1;
+  box-shadow: 0 0 0 3px rgba(89, 169, 116, 0.13), 0 0 18px rgba(89, 169, 116, 0.16);
+}
+
+.answer-field.answer-wrong input {
+  border-color: #bdc5c0;
+  background: #f1f3f2;
+  color: #68736d;
+  box-shadow: 0 0 0 3px rgba(123, 136, 128, 0.1), 0 0 16px rgba(123, 136, 128, 0.12);
+}
+
 .answer-field input::placeholder {
   color: #a6b0a9;
 }
@@ -577,6 +616,42 @@ h1 {
   justify-content: space-between;
   padding-top: 19px;
   border-top: 1px solid #edf0ed;
+}
+
+.quiz-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.reveal-button {
+  min-height: 44px;
+  border-color: #dfe7df;
+  background: #fff;
+  color: #4c6257;
+}
+
+.reveal-button:hover:not(:disabled) {
+  border-color: #b7d2c0;
+  background: #f7fbf7;
+}
+
+.answer-feedback {
+  margin-top: 15px;
+  color: #477761;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.answer-feedback.incorrect {
+  color: #68736d;
+}
+
+.revealed-answer {
+  display: block;
+  margin-top: 5px;
+  color: #347451;
+  font-weight: 600;
 }
 
 .footer-hint {
@@ -722,7 +797,28 @@ h1 {
   }
 
   .footer-hint {
-    max-width: 125px;
+    max-width: none;
+  }
+
+  .quiz-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-footer-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .quiz-footer-actions {
+    gap: 7px;
+  }
+
+  .quiz-footer-actions .button {
+    gap: 8px;
+    padding: 0 12px;
+    font-size: 12px;
   }
 }
 

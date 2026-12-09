@@ -10,6 +10,8 @@ const defaultQuestionFiles = Object.entries(
 const stage = ref('upload')
 const questions = ref([])
 const answers = ref([])
+const checkedAnswers = ref([])
+const revealedAnswers = ref([])
 const currentIndex = ref(0)
 const fileName = ref('')
 const errorMessage = ref('')
@@ -19,6 +21,16 @@ const fileInput = ref(null)
 const isDragging = ref(false)
 
 const currentQuestion = computed(() => questions.value[currentIndex.value])
+const currentAnswerIsCorrect = computed(() => {
+  const question = currentQuestion.value
+  const answer = answers.value[currentIndex.value]
+  if (!question) return false
+  return question.kind === 'choice'
+    ? answer === question.answer
+    : question.answers.some((accepted) => normalize(answer) === normalize(accepted))
+})
+const isCurrentAnswerChecked = computed(() => checkedAnswers.value[currentIndex.value])
+const isCurrentAnswerRevealed = computed(() => revealedAnswers.value[currentIndex.value])
 const correctCount = computed(() =>
   questions.value.reduce((total, question, index) => {
     const answer = answers.value[index]
@@ -149,12 +161,23 @@ function startQuiz() {
     questions.value[randomIndex] = question
   }
   answers.value = Array(questions.value.length).fill('')
+  checkedAnswers.value = Array(questions.value.length).fill(false)
+  revealedAnswers.value = Array(questions.value.length).fill(false)
   currentIndex.value = 0
   stage.value = 'quiz'
 }
 
+function checkAnswer() {
+  if (!String(answers.value[currentIndex.value] ?? '').trim()) return
+  checkedAnswers.value[currentIndex.value] = true
+}
+
 function nextQuestion() {
   if (!String(answers.value[currentIndex.value] ?? '').trim()) return
+  if (!checkedAnswers.value[currentIndex.value]) {
+    checkAnswer()
+    return
+  }
   if (currentIndex.value < questions.value.length - 1) {
     currentIndex.value += 1
   } else {
@@ -268,33 +291,66 @@ function resetQuiz() {
             v-for="(choice, index) in currentQuestion.choices"
             :key="`${index}-${choice}`"
             class="choice-option"
-            :class="{ selected: answers[currentIndex] === index }"
+            :class="{
+              selected: answers[currentIndex] === index,
+              'answer-correct': isCurrentAnswerChecked && answers[currentIndex] === index && currentAnswerIsCorrect,
+              'answer-wrong': isCurrentAnswerChecked && answers[currentIndex] === index && !currentAnswerIsCorrect,
+              'answer-revealed': isCurrentAnswerRevealed && index === currentQuestion.answer,
+            }"
           >
-            <input v-model="answers[currentIndex]" type="radio" :value="index" :name="`question-${currentIndex}`" />
+            <input v-model="answers[currentIndex]" type="radio" :value="index" :name="`question-${currentIndex}`" :disabled="isCurrentAnswerChecked" />
             <span class="choice-letter">{{ String.fromCharCode(65 + index) }}</span>
             <span>{{ choice }}</span>
             <span class="choice-check" aria-hidden="true"></span>
           </label>
         </div>
-        <label v-else class="answer-field">
+        <label
+          v-else
+          class="answer-field"
+          :class="{
+            'answer-correct': isCurrentAnswerChecked && currentAnswerIsCorrect,
+            'answer-wrong': isCurrentAnswerChecked && !currentAnswerIsCorrect,
+          }"
+        >
           <span class="sr-only">Your answer</span>
           <input
             v-model="answers[currentIndex]"
             type="text"
             autocomplete="off"
             placeholder="Type your answer…"
+            :disabled="isCurrentAnswerChecked"
             @keyup.enter="nextQuestion"
           />
           <span class="answer-arrow" aria-hidden="true">↵</span>
         </label>
+        <div
+          v-if="isCurrentAnswerChecked"
+          class="answer-feedback"
+          :class="{ incorrect: !currentAnswerIsCorrect }"
+          aria-live="polite"
+        >
+          {{ currentAnswerIsCorrect ? 'Correct!' : 'Not quite.' }}
+          <span v-if="isCurrentAnswerRevealed" class="revealed-answer">
+            Answer: {{ currentQuestion.kind === 'choice' ? currentQuestion.choices[currentQuestion.answer] : currentQuestion.answers.join(', ') }}
+          </span>
+        </div>
       </div>
 
       <footer class="quiz-footer">
-        <span class="footer-hint">{{ currentQuestion.kind === 'choice' ? 'Choose one answer' : 'Press enter to continue' }}</span>
-        <button class="button button-primary" :disabled="!String(answers[currentIndex] ?? '').trim()" @click="nextQuestion">
-          {{ currentIndex === questions.length - 1 ? 'Finish quiz' : 'Continue' }}
-          <span aria-hidden="true">→</span>
-        </button>
+        <span class="footer-hint">{{ isCurrentAnswerChecked ? (currentAnswerIsCorrect ? 'Answer checked' : 'Review your answer') : currentQuestion.kind === 'choice' ? 'Choose one answer' : 'Press enter to check your answer' }}</span>
+        <div class="quiz-footer-actions">
+          <button
+            v-if="isCurrentAnswerChecked && !currentAnswerIsCorrect && !isCurrentAnswerRevealed"
+            class="button button-outline reveal-button"
+            @click="revealedAnswers[currentIndex] = true"
+          >
+            Reveal Answer
+          </button>
+          <button class="button button-primary" :disabled="!String(answers[currentIndex] ?? '').trim()" @click="nextQuestion">
+            {{ !isCurrentAnswerChecked ? 'Check answer' : currentIndex === questions.length - 1 ? 'Finish quiz' : 'Next' }}
+            <span aria-hidden="true">{{ isCurrentAnswerChecked ? '→' : '✓' }}</span>
+          </button>
+        </div>
       </footer>
     </section>
 
